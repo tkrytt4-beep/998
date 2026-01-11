@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تتبع الموقع الجغرافي - لوحة التحكم المتقدمة</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #03140a 0%, #062c19 50%, #041f14 100%);
+            min-height: 100vh;
+            padding: 15px;
+            direction: rtl;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(12,214,91,0.12) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(9,193,82,0.12) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+            animation: bgPulse 6s infinite alternate;
+        }
+        @keyframes bgPulse {
+            from { opacity: 0.7; transform: scale(1); }
+            to { opacity: 1; transform: scale(1.03); }
+        }
+        
+        .container {
+            max-width: 1700px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 20px;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+            animation: fadeInUp 0.6s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #0cd65b 0%, #09b84f 50%, #078f3f 100%);
+            color: white;
+            padding: 50px 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.18) 0%, transparent 70%);
+            animation: pulse-header 4s infinite;
+        }
+        
+        @keyframes pulse-header {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.6; }
+            50% { transform: scale(1.2) rotate(180deg); opacity: 0.9; }
+        }
+        
+        .header h1 {
+            font-size: 3.2rem;
+            margin-bottom: 25px;
+            text-shadow: 4px 4px 20px rgba(0,0,0,0.6);
+            position: relative;
+            z-index: 1;
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+        
+        .header .subtitle {
+            font-size: 1.3rem;
+            opacity: 0.95;
+            position: relative;
+            z-index: 1;
+            font-weight: 700;
+        }
+        
+        .header .subtitle strong {
+            background: rgba(255,255,255,0.3);
+            padding: 10px 25px;
+            border-radius: 30px;
+            display: inline-block;
+            font-weight: 900;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 18px;
+            padding: 30px 24px;
+            background: linear-gradient(135deg, #e8fff2 0%, #d4f6e5 100%);
+        }
+        
+        .stat-box {
+            background: white;
+            padding: 24px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.12);
+            transition: all 0.35s ease;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(90deg, #0cd65b, #0ab553, #0cd65b);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        .stat-box:hover {
+            transform: translateY(-12px) scale(1.05);
+            box-shadow: 0 16px 40px rgba(12,214,91,0.35);
+            border-color: #0cd65b;
+        }
+        
+        .stat-number {
+            font-size: 3.3rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #0cd65b 0%, #0aa34b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            line-height: 1;
+        }
+        
+        .stat-label {
+            color: #444;
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 0.95fr 1.05fr;
+            gap: 16px;
+            padding: 18px 18px 28px;
+            background: #f8f9fa;
+        }
+        
+        .map-section {
+            background: white;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border: 2px solid #0cd65b;
+        }
+        
+        .map-section h2 {
+            color: #0aa34b;
+            font-size: 2rem;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 900;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.08);
+        }
+        
+        .map-container {
+            height: 620px;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+            border: 3px solid #0cd65b;
+            position: relative;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        
+        .map-controls {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-radius: 12px;
+            box-shadow: 0 5px 14px rgba(0,0,0,0.18);
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .map-controls button {
+            background: linear-gradient(135deg, #0cd65b 0%, #0aa34b 100%);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 3px;
+            font-weight: 700;
+            transition: all 0.25s;
+            font-size: 0.95rem;
+            box-shadow: 0 6px 14px rgba(12,214,91,0.35);
+        }
+        
+        .map-controls button:hover {
+            background: linear-gradient(135deg, #0ab553 0%, #088c41 100%);
+            transform: scale(1.04);
+        }
+        
+        .visits-section {
+            background: white;
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            max-height: 720px;
+            overflow-y: auto;
+            border: 2px solid #0cd65b;
+        }
+        
+        .visits-section h2 {
+            color: #0aa34b;
+            font-size: 1.8rem;
+            margin-bottom: 16px;
+            text-align: center;
+            font-weight: 900;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.08);
+        }
+        
+        .visit-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fff8 100%);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 14px;
+            border-right: 6px solid #0cd65b;
+            transition: all 0.25s ease;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+            position: relative;
+            overflow: hidden;
+            animation: slideInRight 0.45s ease;
+            cursor: pointer;
+        }
+        
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .visit-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(255,0,0,0.2) 0%, transparent 70%);
+            transform: translate(30%, -30%);
+        }
+        
+        .visit-card:hover {
+            transform: translateX(-15px) scale(1.02);
+            box-shadow: 0 18px 45px rgba(12,214,91,0.35);
+            border-right-color: #0aa34b;
+            background: linear-gradient(135deg, #ffffff 0%, #f2fff6 100%);
+        }
+        
+        .visit-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .visit-number {
+            background: linear-gradient(135deg, #ff0000 0%, #cc0000 100%);
+            color: white;
+            padding: 10px 18px;
+            border-radius: 30px;
+            font-weight: 800;
+            font-size: 1.05rem;
+            box-shadow: 0 6px 15px rgba(255,0,0,0.4);
+        }
+        
+        .visit-date {
+            color: #666;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+        
+        .visit-details {
+            display: grid;
+            gap: 12px;
+        }
+        
+        .detail-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px;
+            background: rgba(12,214,91,0.06);
+            border-radius: 10px;
+            transition: all 0.25s ease;
+            border-right: 3px solid transparent;
+        }
+        
+        .detail-row:hover {
+            background: rgba(12,214,91,0.15);
+            transform: translateX(-8px);
+            border-right-color: #0cd65b;
+        }
+        
+        .detail-label {
+            font-weight: 800;
+            color: #0aa34b;
+            min-width: 150px;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .detail-value {
+            color: #333;
+            font-weight: 700;
+            font-size: 1rem;
+            flex: 1;
+        }
+        
+        .detail-value code {
+            background: rgba(255,0,0,0.15);
+            padding: 8px 15px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            color: #ff0000;
+            font-weight: 800;
+            font-size: 1.1rem;
+        }
+        
+        .badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #0cd65b 0%, #0aa34b 100%);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            margin: 4px 3px;
+            box-shadow: 0 4px 10px rgba(12,214,91,0.35);
+            font-size: 0.9rem;
+        }
+        
+        .badge-blue {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .badge-green {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .no-visits {
+            text-align: center;
+            padding: 100px 20px;
+            color: #666;
+        }
+        
+        .no-visits p {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #ff0000;
+        }
+        
+        .actions {
+            padding: 26px;
+            text-align: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #0cd65b 0%, #0aa34b 100%);
+            color: white;
+            border: none;
+            padding: 16px 36px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            box-shadow: 0 12px 30px rgba(12,214,91,0.45);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-5px) scale(1.1);
+            box-shadow: 0 20px 50px rgba(12,214,91,0.65);
+        }
+        
+        .red-pulse-marker {
+            background: transparent;
+            border: none;
+        }
+        
+        .red-pulse-marker div {
+            width: 28px;
+            height: 28px;
+            background: #0cd65b;
+            border-radius: 50%;
+            border: 4px solid white;
+            box-shadow: 0 0 18px rgba(12,214,91,0.9), 0 0 36px rgba(12,214,91,0.6);
+            animation: pulse-red-marker 1.5s infinite;
+        }
+        
+        @keyframes pulse-red-marker {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.9);
+            }
+            50% {
+                transform: scale(1.4);
+                box-shadow: 0 0 0 25px rgba(255, 0, 0, 0);
+            }
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(255, 0, 0, 0);
+            }
+        }
+        
+        @media (max-width: 1400px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            .map-container {
+                height: 500px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 { font-size: 2.5rem; }
+            .stat-number { font-size: 3.5rem; }
+            .main-content { padding: 20px; }
+            .map-container { height: 400px; }
+            .detail-row { flex-direction: column; align-items: flex-start; }
+            .detail-label { min-width: auto; }
+        }
+        
+        ::-webkit-scrollbar {
+            width: 15px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #ff0000 0%, #cc0000 100%);
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #cc0000 0%, #990000 100%);
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .info-item {
+            background: rgba(255,0,0,0.05);
+            padding: 12px;
+            border-radius: 10px;
+            border-right: 3px solid #ff0000;
+        }
+        
+        .info-item-label {
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: 600;
+        }
+        
+        .info-item-value {
+            font-size: 1.1rem;
+            color: #333;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <h1><i class="fas fa-crosshairs"></i> لوحة التحكم المتقدمة للتتبع</h1>
+                <p class="subtitle">رابط التتبع: <strong>{{ link_id }}</strong></p>
+            </div>
+            
+            <div class="stats-container">
+                <div class="stat-box">
+                    <div class="stat-number">{{ link_data.visits|length }}</div>
+                    <div class="stat-label">عدد الزيارات</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">{{ link_data.visits|selectattr('country', 'ne', 'Unknown')|list|length }}</div>
+                    <div class="stat-label">دول مختلفة</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">{{ link_data.visits|selectattr('is_mobile', 'equalto', True)|list|length }}</div>
+                    <div class="stat-label">أجهزة موبايل</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number">{{ link_data.visits|selectattr('is_pc', 'equalto', True)|list|length }}</div>
+                    <div class="stat-label">أجهزة كمبيوتر</div>
+                </div>
+            </div>
+
+            <div class="main-content">
+                <div class="map-section">
+                    <h2><i class="fas fa-map-marked-alt"></i> الخريطة التفاعلية</h2>
+                    <div class="map-container">
+                        <div id="map"></div>
+                        <div class="map-controls">
+                            <button onclick="zoomToAll()"><i class="fas fa-globe"></i> عرض الكل</button>
+                            <button onclick="trackVictim()"><i class="fas fa-location-crosshairs"></i> تتبع الضحية</button>
+                            <button onclick="refreshMap()"><i class="fas fa-sync"></i> تحديث</button>
+                        </div>
+                        <div id="map-empty" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(255,255,255,0.9);align-items:center;justify-content:center;font-weight:800;font-size:1.2rem;color:#0aa34b;text-align:center;padding:20px;">
+                            لا توجد إحداثيات صالحة لعرضها على الخريطة
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="visits-section">
+                    <h2><i class="fas fa-users"></i> الأشخاص المتتبعون</h2>
+                    {% if link_data.visits %}
+                        {% for visit in link_data.visits %}
+                        <div class="visit-card" onclick="focusOnMap({{ visit.lat|default(0) }}, {{ visit.lon|default(0) }})">
+                            <div class="visit-header">
+                                <span class="visit-number"><i class="fas fa-user"></i> الشخص #{{ loop.index }}</span>
+                                <span class="visit-date"><i class="fas fa-clock"></i> {{ visit.timestamp[:19].replace('T', ' ') }}</span>
+                            </div>
+                            <div class="visit-details">
+                                <div class="detail-row">
+                                    <span class="detail-label"><i class="fas fa-globe"></i> الموقع الجغرافي:</span>
+                                    <span class="detail-value">
+                                        {% if visit.country != 'Unknown' %}
+                                            <span class="badge">{{ visit.country }}</span>
+                                            {% if visit.city != 'Unknown' %}
+                                            <span class="badge badge-blue">{{ visit.city }}</span>
+                                            {% endif %}
+                                            {% if visit.region != 'Unknown' %}
+                                            <span class="badge badge-green">{{ visit.region }}</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span style="color: #ff0000; font-weight: 800;">غير معروف</span>
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label"><i class="fas fa-network-wired"></i> عنوان IP:</span>
+                                    <span class="detail-value"><code>{{ visit.ip }}</code></span>
+                                </div>
+                                {% if visit.lat and visit.lon and visit.lat != 0 and visit.lon != 0 %}
+                                <div class="detail-row">
+                                    <span class="detail-label"><i class="fas fa-map-pin"></i> الإحداثيات:</span>
+                                    <span class="detail-value"><code>{{ visit.lat }}, {{ visit.lon }}</code></span>
+                                </div>
+                                {% endif %}
+                                <div class="detail-row">
+                                    <span class="detail-label"><i class="fas fa-cloud"></i> مزود الخدمة:</span>
+                                    <span class="detail-value">{{ visit.isp if visit.isp != 'Unknown' else 'غير معروف' }}</span>
+                                </div>
+                                {% if visit.org and visit.org != 'Unknown' %}
+                                <div class="detail-row">
+                                    <span class="detail-label"><i class="fas fa-building"></i> المنظمة:</span>
+                                    <span class="detail-value">{{ visit.org }}</span>
+                                </div>
+                                {% endif %}
+                                {% if visit.as and visit.as != 'Unknown' %}
+                                <div class="detail-row">
+                                    <span class="detail-label"><i class="fas fa-server"></i> AS Number:</span>
+                                    <span class="detail-value"><code>{{ visit.as }}</code></span>
+                                </div>
+                                {% endif %}
+                                {% if visit.timezone and visit.timezone != 'Unknown' %}
+                                <div class="detail-row">
+                                    <span class="detail-label"><i class="fas fa-clock"></i> المنطقة الزمنية:</span>
+                                    <span class="detail-value">{{ visit.timezone }}</span>
+                                </div>
+                                {% endif %}
+                                {% if visit.browser and visit.browser != 'Unknown' %}
+                                <div class="detail-row">
+                                    <span class="detail-label"><i class="fas fa-window-maximize"></i> المتصفح:</span>
+                                    <span class="detail-value">{{ visit.browser }}</span>
+                                </div>
+                                {% endif %}
+                                {% if visit.os and visit.os != 'Unknown' %}
+                                <div class="detail-row">
+                                    <span class="detail-label"><i class="fas fa-laptop"></i> نظام التشغيل:</span>
+                                    <span class="detail-value">{{ visit.os }}</span>
+                                </div>
+                                {% endif %}
+                                {% if visit.device and visit.device != 'Unknown' %}
+                                <div class="detail-row">
+                                    <span class="detail-label"><i class="fas fa-mobile-alt"></i> الجهاز:</span>
+                                    <span class="detail-value">
+                                        {{ visit.device }}
+                                        {% if visit.is_mobile %}
+                                        <span class="badge badge-green"><i class="fas fa-mobile-alt"></i> موبايل</span>
+                                        {% elif visit.is_tablet %}
+                                        <span class="badge badge-green"><i class="fas fa-tablet-alt"></i> تابلت</span>
+                                        {% elif visit.is_pc %}
+                                        <span class="badge badge-blue"><i class="fas fa-desktop"></i> كمبيوتر</span>
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                {% endif %}
+                                {% if visit.language and visit.language != 'Unknown' %}
+                                <div class="detail-row">
+                                    <span class="detail-label"><i class="fas fa-language"></i> اللغة:</span>
+                                    <span class="detail-value">{{ visit.language }}</span>
+                                </div>
+                                {% endif %}
+                                {% if visit.referer and visit.referer != 'Unknown' %}
+                                <div class="detail-row">
+                                    <span class="detail-label"><i class="fas fa-link"></i> المصدر:</span>
+                                    <span class="detail-value" style="word-break: break-all; font-size: 0.95rem;">{{ visit.referer[:60] }}{% if visit.referer|length > 60 %}...{% endif %}</span>
+                                </div>
+                                {% endif %}
+                                {% if visit.zip and visit.zip != 'Unknown' %}
+                                <div class="detail-row">
+                                    <span class="detail-label"><i class="fas fa-map-marker-alt"></i> الرمز البريدي:</span>
+                                    <span class="detail-value">{{ visit.zip }}</span>
+                                </div>
+                                {% endif %}
+                                {% if visit.country_code and visit.country_code != 'Unknown' %}
+                                <div class="detail-row">
+                                    <span class="detail-label"><i class="fas fa-flag"></i> رمز الدولة:</span>
+                                    <span class="detail-value"><code>{{ visit.country_code }}</code></span>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="no-visits">
+                            <p><i class="fas fa-exclamation-triangle"></i> لم يتم تسجيل أي زيارة حتى الآن</p>
+                            <p style="font-size: 1.3rem; margin-top: 20px; color: #666;">
+                                أرسل الرابط لشخص ما وسيظهر هنا تلقائياً
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="actions">
+                <a href="/" class="btn-primary"><i class="fas fa-home"></i> العودة للصفحة الرئيسية</a>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const visits = {{ link_data.visits | tojson }};
+        let map;
+        let markers = [];
+        let pulseIntervals = [];
+        let firstValidLatLng = null;
+
+        function initMap() {
+            console.log('Initializing map with', visits.length, 'visits');
+            
+            // تهيئة الخريطة
+            map = L.map('map').setView([24.7136, 46.6753], 2);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            const greenIcon = L.divIcon({
+                className: 'green-pulse-marker',
+                html: '<div></div>',
+                iconSize: [40, 40],
+                iconAnchor: [20, 20]
+            });
+
+            let validMarkers = 0;
+            const validCoords = [];
+            
+            visits.forEach((visit, index) => {
+                console.log(`Processing visit ${index + 1}:`, visit);
+                
+                let lat = 0;
+                let lon = 0;
+                
+                // محاولة استخراج الإحداثيات
+                if (visit.lat !== undefined && visit.lat !== null) {
+                    lat = parseFloat(visit.lat);
+                }
+                if (visit.lon !== undefined && visit.lon !== null) {
+                    lon = parseFloat(visit.lon);
+                }
+                
+                // التحقق من صحة الإحداثيات
+                if (lat && lon && lat !== 0 && lon !== 0 && 
+                    !isNaN(lat) && !isNaN(lon) &&
+                    lat >= -90 && lat <= 90 &&
+                    lon >= -180 && lon <= 180) {
+                    
+                    console.log(`✓ Adding marker ${validMarkers + 1} at: ${lat}, ${lon}`);
+                    validMarkers++;
+                    
+                    const marker = L.marker([lat, lon], {icon: greenIcon}).addTo(map);
+                    
+                    const popupContent = `
+                        <div style="text-align: right; direction: rtl; font-family: Arial; padding: 15px; min-width: 280px;">
+                            <strong style="color: #00ff00; font-size: 1.4em; display: block; margin-bottom: 10px;">
+                                <i class="fas fa-user"></i> الشخص #${index + 1}
+                            </strong>
+                            <div style="line-height: 1.8;">
+                                <i class="fas fa-globe"></i> <strong>${visit.country || 'غير معروف'}</strong> - ${visit.city || 'غير معروف'}<br>
+                                <i class="fas fa-network-wired"></i> IP: <code style="background: rgba(0,255,0,0.1); padding: 3px 8px; border-radius: 5px;">${visit.ip}</code><br>
+                                <i class="fas fa-cloud"></i> ${visit.isp || 'غير معروف'}<br>
+                                <i class="fas fa-laptop"></i> ${visit.os || 'غير معروف'}<br>
+                                <i class="fas fa-window-maximize"></i> ${visit.browser || 'غير معروف'}<br>
+                                <i class="fas fa-clock"></i> ${visit.timestamp ? visit.timestamp.substring(0, 19).replace('T', ' ') : 'غير معروف'}
+                            </div>
+                        </div>
+                    `;
+                    marker.bindPopup(popupContent);
+                    markers.push(marker);
+                    validCoords.push({lat, lon, index});
+                    if (!firstValidLatLng) firstValidLatLng = [lat, lon];
+
+                    // إضافة دوائر خضراء للوميض القوي
+                    const pulseCircles = [];
+                    for (let i = 0; i < 5; i++) {
+                        const pulseCircle = L.circle([lat, lon], {
+                            color: '#00ff00',
+                            fillColor: '#00ff00',
+                            fillOpacity: 0.3,
+                            radius: 400,
+                            weight: 4
+                        }).addTo(map);
+                        pulseCircles.push({circle: pulseCircle, index: i});
+                    }
+
+                    let pulseCounter = 0;
+                    const pulseInterval = setInterval(() => {
+                        pulseCounter++;
+                        pulseCircles.forEach((item, idx) => {
+                            const delay = idx * 0.2;
+                            const baseRadius = 200;
+                            const maxRadius = 800;
+                            const radius = baseRadius + Math.sin((pulseCounter * 0.025) + delay) * (maxRadius - baseRadius);
+                            const opacity = 0.5 + Math.sin((pulseCounter * 0.025) + delay) * 0.3;
+                            item.circle.setRadius(Math.max(150, radius));
+                            item.circle.setStyle({
+                                fillOpacity: Math.max(0.15, opacity),
+                                opacity: Math.max(0.5, opacity + 0.2),
+                                color: '#00ff00',
+                                fillColor: '#00ff00'
+                            });
+                        });
+                    }, 40);
+                    
+                    pulseIntervals.push(pulseInterval);
+                } else {
+                    console.warn(`Visit ${index + 1} has invalid coordinates: lat=${lat}, lon=${lon}`);
+                }
+            });
+
+            console.log(`Added ${validMarkers} valid markers out of ${visits.length} visits`);
+
+            const emptyOverlay = document.getElementById('map-empty');
+
+            // تكبير الخريطة لتشمل جميع العلامات
+            if (markers.length > 0) {
+                const group = new L.featureGroup(markers);
+                map.fitBounds(group.getBounds().pad(0.3));
+                console.log('Map bounds adjusted to show all markers');
+                if (emptyOverlay) emptyOverlay.style.display = 'none';
+            } else {
+                console.warn('No valid markers to display on map!');
+                if (emptyOverlay) emptyOverlay.style.display = 'flex';
+            }
+        }
+
+        function focusOnMap(lat, lon) {
+            const latNum = parseFloat(lat);
+            const lonNum = parseFloat(lon);
+            
+            if (latNum && lonNum && latNum !== 0 && lonNum !== 0 && 
+                !isNaN(latNum) && !isNaN(lonNum)) {
+                if (map) {
+                    map.setView([latNum, lonNum], 15);
+                    markers.forEach(marker => {
+                        const markerLat = marker.getLatLng().lat;
+                        const markerLon = marker.getLatLng().lng;
+                        if (Math.abs(markerLat - latNum) < 0.001 && Math.abs(markerLon - lonNum) < 0.001) {
+                            setTimeout(() => marker.openPopup(), 500);
+                        }
+                    });
+                }
+            }
+        }
+
+        function trackVictim() {
+            if (firstValidLatLng) {
+                focusOnMap(firstValidLatLng[0], firstValidLatLng[1]);
+            } else if (markers.length > 0) {
+                const pos = markers[0].getLatLng();
+                focusOnMap(pos.lat, pos.lng);
+            } else {
+                alert('لا توجد إحداثيات حالياً. جرّب من شبكة خارجية أو عطّل الـ VPN.');
+            }
+        }
+
+        function zoomToAll() {
+            if (map && markers.length > 0) {
+                const group = new L.featureGroup(markers);
+                map.fitBounds(group.getBounds().pad(0.3));
+            }
+        }
+
+        function refreshMap() {
+            location.reload();
+        }
+
+        window.addEventListener('DOMContentLoaded', function() {
+            setTimeout(initMap, 500);
+        });
+
+        setInterval(() => {
+            location.reload();
+        }, 20000);
+    </script>
+</body>
+</html>

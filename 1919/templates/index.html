@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام التتبع الجغرافي المتقدم</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Courier New', 'Consolas', monospace;
+            background: #0a0a0a;
+            color: #00ff00;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        /* خلفية متحركة هكر */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,0,0.03) 2px, rgba(0,255,0,0.03) 4px),
+                repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(255,0,0,0.03) 2px, rgba(255,0,0,0.03) 4px);
+            animation: scanline 8s linear infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        @keyframes scanline {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(100px); }
+        }
+        
+        /* نقاط خضراء متحركة */
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.1;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(0,255,0,0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255,0,0,0.3) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(0,255,0,0.2) 0%, transparent 50%);
+            animation: pulse-bg 4s ease-in-out infinite;
+        }
+        
+        @keyframes pulse-bg {
+            0%, 100% { opacity: 0.1; transform: scale(1); }
+            50% { opacity: 0.2; transform: scale(1.1); }
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 60px;
+            padding: 40px;
+            background: rgba(0,0,0,0.7);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            box-shadow: 
+                0 0 20px rgba(0,255,0,0.5),
+                inset 0 0 20px rgba(0,255,0,0.1);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes glow {
+            from {
+                box-shadow: 
+                    0 0 20px rgba(0,255,0,0.5),
+                    inset 0 0 20px rgba(0,255,0,0.1);
+            }
+            to {
+                box-shadow: 
+                    0 0 40px rgba(0,255,0,0.8),
+                    0 0 60px rgba(255,0,0,0.3),
+                    inset 0 0 30px rgba(0,255,0,0.2);
+            }
+        }
+        
+        .header h1 {
+            font-size: 3.5rem;
+            color: #00ff00;
+            text-shadow: 
+                0 0 10px #00ff00,
+                0 0 20px #00ff00,
+                0 0 30px #00ff00;
+            margin-bottom: 20px;
+            letter-spacing: 5px;
+            animation: text-flicker 3s infinite;
+        }
+        
+        @keyframes text-flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+        
+        .header .subtitle {
+            font-size: 1.3rem;
+            color: #ff0000;
+            text-shadow: 0 0 10px #ff0000;
+            font-weight: bold;
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+        
+        .feature-card {
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0,255,0,0.1) 0%, transparent 70%);
+            animation: rotate 4s linear infinite;
+        }
+        
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: #ff0000;
+            box-shadow: 
+                0 0 30px rgba(255,0,0,0.6),
+                0 0 50px rgba(0,255,0,0.4);
+        }
+        
+        .feature-icon {
+            font-size: 3rem;
+            color: #00ff00;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #00ff00;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .feature-card h3 {
+            color: #ff0000;
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px #ff0000;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .feature-card p {
+            color: #00ff00;
+            line-height: 1.6;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .main-action {
+            text-align: center;
+            padding: 50px;
+            background: rgba(0,0,0,0.7);
+            border: 3px solid #00ff00;
+            border-radius: 15px;
+            box-shadow: 
+                0 0 30px rgba(0,255,0,0.5),
+                inset 0 0 30px rgba(0,255,0,0.1);
+        }
+        
+        .btn-generate {
+            background: linear-gradient(135deg, #00ff00 0%, #00aa00 100%);
+            color: #000;
+            border: none;
+            padding: 25px 60px;
+            font-size: 1.8rem;
+            font-weight: 900;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-family: 'Courier New', monospace;
+            box-shadow: 
+                0 0 20px rgba(0,255,0,0.6),
+                inset 0 0 20px rgba(255,255,255,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-generate::before {
+            content: '>>> ';
+            position: absolute;
+            left: 20px;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        
+        .btn-generate:hover {
+            transform: scale(1.1);
+            box-shadow: 
+                0 0 40px rgba(0,255,0,0.9),
+                0 0 60px rgba(255,0,0,0.5),
+                inset 0 0 30px rgba(255,255,255,0.3);
+            background: linear-gradient(135deg, #00ff00 0%, #ff0000 100%);
+        }
+        
+        .result-box {
+            margin-top: 40px;
+            padding: 40px;
+            background: rgba(0,0,0,0.9);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            display: none;
+            animation: slideDown 0.5s ease;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .result-box.active {
+            display: block;
+        }
+        
+        .success-icon {
+            text-align: center;
+            font-size: 4rem;
+            color: #00ff00;
+            margin-bottom: 20px;
+            text-shadow: 0 0 30px #00ff00;
+        }
+        
+        .result-box h3 {
+            color: #00ff00;
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px #00ff00;
+        }
+        
+        .link-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        #generatedLink {
+            flex: 1;
+            min-width: 300px;
+            padding: 15px;
+            background: #000;
+            border: 2px solid #00ff00;
+            border-radius: 5px;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            direction: ltr;
+            text-align: left;
+        }
+        
+        #generatedLink:focus {
+            outline: none;
+            border-color: #ff0000;
+            box-shadow: 0 0 20px rgba(255,0,0,0.5);
+        }
+        
+        .btn-copy {
+            background: #00ff00;
+            color: #000;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .btn-copy:hover {
+            background: #ff0000;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(255,0,0,0.6);
+        }
+        
+        .actions {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .btn-secondary {
+            background: transparent;
+            color: #00ff00;
+            border: 2px solid #00ff00;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+        }
+        
+        .btn-secondary:hover {
+            background: #00ff00;
+            color: #000;
+            box-shadow: 0 0 30px rgba(0,255,0,0.6);
+        }
+        
+        .console-text {
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+            background: rgba(0,0,0,0.8);
+            border: 1px solid #00ff00;
+            border-radius: 5px;
+            margin-top: 30px;
+            font-size: 0.9rem;
+            line-height: 1.8;
+        }
+        
+        .console-text::before {
+            content: '> ';
+            color: #ff0000;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 { font-size: 2rem; }
+            .features-grid { grid-template-columns: 1fr; }
+            .btn-generate { font-size: 1.3rem; padding: 20px 40px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="matrix-bg"></div>
+    
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-crosshairs"></i> نظام التتبع الجغرافي</h1>
+            <p class="subtitle">أداة متقدمة لتتبع الموقع الجغرافي للمستخدمين</p>
+        </div>
+        
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-map-marked-alt"></i></div>
+                <h3>تتبع دقيق</h3>
+                <p>تتبع الموقع الجغرافي بدقة عالية مع عرض على الخريطة</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-user-secret"></i></div>
+                <h3>معلومات شاملة</h3>
+                <p>جمع معلومات كاملة عن المتصفح والجهاز ونظام التشغيل</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-shield-alt"></i></div>
+                <h3>آمن وسري</h3>
+                <p>نظام آمن 100% مع تشفير البيانات وحماية الخصوصية</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon"><i class="fas fa-bolt"></i></div>
+                <h3>سريع وفعال</h3>
+                <p>أداء عالي وسرعة فائقة في التتبع والعرض</p>
+            </div>
+        </div>
+        
+        <div class="main-action">
+            <button id="generateBtn" class="btn-generate">
+                <span class="btn-text">إنشاء رابط تتبع</span>
+                <span class="btn-loader" style="display: none;">جاري التوليد...</span>
+            </button>
+            
+            <div id="result" class="result-box">
+                <div class="success-icon">✓</div>
+                <h3>تم إنشاء الرابط بنجاح!</h3>
+                <div class="link-container">
+                    <input type="text" id="generatedLink" readonly>
+                    <button id="copyBtn" class="btn-copy">نسخ</button>
+                </div>
+                <div class="actions">
+                    <a id="resultsLink" href="#" class="btn-secondary" target="_blank">
+                        <i class="fas fa-chart-line"></i> عرض النتائج
+                    </a>
+                    <button id="newLinkBtn" class="btn-secondary">
+                        <i class="fas fa-redo"></i> رابط جديد
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="console-text">
+            <div>> النظام جاهز للتشغيل...</div>
+            <div>> في انتظار الأمر...</div>
+            <div>> اضغط على الزر لبدء التتبع</div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const generateBtn = document.getElementById('generateBtn');
+            const resultBox = document.getElementById('result');
+            const generatedLink = document.getElementById('generatedLink');
+            const copyBtn = document.getElementById('copyBtn');
+            const resultsLink = document.getElementById('resultsLink');
+            const newLinkBtn = document.getElementById('newLinkBtn');
+            const btnText = generateBtn.querySelector('.btn-text');
+            const btnLoader = generateBtn.querySelector('.btn-loader');
+
+            generateBtn.addEventListener('click', function() {
+                btnText.style.display = 'none';
+                btnLoader.style.display = 'inline';
+                generateBtn.disabled = true;
+
+                fetch('/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        generatedLink.value = data.link;
+                        resultsLink.href = `/results/${data.id}`;
+                        resultBox.classList.add('active');
+                        generateBtn.style.display = 'none';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('حدث خطأ أثناء إنشاء الرابط');
+                })
+                .finally(() => {
+                    btnText.style.display = 'inline';
+                    btnLoader.style.display = 'none';
+                    generateBtn.disabled = false;
+                });
+            });
+
+            copyBtn.addEventListener('click', function() {
+                generatedLink.select();
+                document.execCommand('copy');
+                copyBtn.textContent = 'تم النسخ!';
+                setTimeout(() => {
+                    copyBtn.textContent = 'نسخ';
+                }, 2000);
+            });
+
+            newLinkBtn.addEventListener('click', function() {
+                resultBox.classList.remove('active');
+                generateBtn.style.display = 'block';
+                generatedLink.value = '';
+            });
+
+            if (navigator.clipboard) {
+                copyBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    navigator.clipboard.writeText(generatedLink.value);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

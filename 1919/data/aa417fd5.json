@@ -1,0 +1,33 @@
+{
+  "id": "aa417fd5",
+  "created_at": "2026-01-11T18:53:52.103333",
+  "visits": [
+    {
+      "ip": "192.168.100.3",
+      "country": "Unknown",
+      "country_code": "Unknown",
+      "region": "Unknown",
+      "city": "Unknown",
+      "zip": "Unknown",
+      "lat": 0,
+      "lon": 0,
+      "timezone": "Unknown",
+      "isp": "Unknown",
+      "org": "Unknown",
+      "as": "Unknown",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+      "browser": "Chrome 143.0.0",
+      "os": "Windows 10",
+      "device": "Other",
+      "is_mobile": false,
+      "is_tablet": false,
+      "is_pc": true,
+      "referer": "Unknown",
+      "language": "ar",
+      "screen_width": "Unknown",
+      "screen_height": "Unknown",
+      "timestamp": "2026-01-11T18:53:56.634146",
+      "is_private_ip": true
+    }
+  ]
+}
